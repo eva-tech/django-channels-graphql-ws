@@ -262,7 +262,9 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
 
         # Unsubscribe from the Channels groups.
         waitlist += [
-            self._channel_layer.group_discard(group, self.channel_name)
+            asyncio.ensure_future(
+                self._channel_layer.group_discard(group, self.channel_name)
+            )
             for group in self._sids_by_group
         ]
 
@@ -456,7 +458,7 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
         # unsubscription.
         await asyncio.wait(
             [
-                self.receive_json({"type": "stop", "id": sid})
+                asyncio.ensure_future(self.receive_json({"type": "stop", "id": sid}))
                 for sid in self._sids_by_group[group]
             ]
         )
@@ -754,7 +756,11 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
         waitlist = []
         for group in groups:
             self._sids_by_group.setdefault(group, []).append(operation_id)
-            waitlist.append(self._channel_layer.group_add(group, self.channel_name))
+            waitlist.append(
+                asyncio.ensure_future(
+                    self._channel_layer.group_add(group, self.channel_name)
+                )
+            )
         notifier_task = self._spawn_background_task(notifier())
         self._subscriptions[operation_id] = self._SubInf(
             groups=groups,
@@ -809,7 +815,9 @@ class GraphqlWsConsumer(ch_websocket.AsyncJsonWebsocketConsumer):
             if not self._sids_by_group[group]:
                 del self._sids_by_group[group]
                 waitlist.append(
-                    self._channel_layer.group_discard(group, self.channel_name)
+                    asyncio.ensure_future(
+                        self._channel_layer.group_discard(group, self.channel_name)
+                    )
                 )
         await asyncio.wait(waitlist)
 
